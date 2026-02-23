@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Math Study Portal</title>
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/808/808476.png">
+    <style>
+        :root { 
+            --bg: #0b0e14; --card: #161b22; --accent: #7928ca; 
+            --text: #e6edf3; --subtext: #8b949e;
+        }
+
+        body { 
+            background: var(--bg); color: var(--text); 
+            font-family: 'Inter', -apple-system, sans-serif; 
+            margin: 0; overflow: hidden; touch-action: manipulation; 
+        }
+
+        header { 
+            padding: 20px; background: rgba(22, 27, 34, 0.95); 
+            backdrop-filter: blur(15px); border-bottom: 1px solid #30363d; 
+            position: sticky; top: 0; z-index: 100; 
+        }
+        .search-row { display: flex; max-width: 600px; margin: 0 auto 10px; }
+        #search { 
+            width: 100%; padding: 12px 20px; border-radius: 12px; 
+            border: 1px solid #30363d; background: #0d1117; 
+            color: white; font-size: 16px; outline: none;
+        }
+
+        .cat-bar { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .cat-btn { 
+            background: #21262d; color: var(--subtext); border: 1px solid #30363d; 
+            padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 12px; 
+        }
+        .cat-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+        .grid { 
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); 
+            gap: 20px; padding: 25px; height: 80vh; overflow-y: auto; scrollbar-width: none;
+        }
+        .grid::-webkit-scrollbar { display: none; }
+
+        .card { 
+            background: var(--card); border: 1px solid #30363d; border-radius: 14px; 
+            overflow: hidden; cursor: pointer; transition: 0.3s; position: relative;
+        }
+        .card:hover { transform: translateY(-5px); border-color: var(--accent); }
+        .thumb-container { width: 100%; aspect-ratio: 16/10; background: #000; overflow: hidden; }
+        .thumb-img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .card-info { padding: 12px; text-align: center; }
+        .card h3 { font-size: 13px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .card .tag { font-size: 10px; color: var(--accent); font-weight: 800; text-transform: uppercase; display: block; margin-top: 4px; }
+
+        /* Stealth Panic Keys */
+        .panic-trigger { position: fixed; bottom: 0; left: 0; width: 60px; height: 60px; z-index: 100000; }
+
+        #player { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:var(--bg); z-index: 9999; overflow-y: auto; }
+        .iframe-wrap { width: 100%; height: 65vh; background: #000; }
+        iframe { width:100%; height:100%; border:none; }
+
+        .info-panel { padding: 30px; max-width: 800px; margin: 0 auto; }
+        .label { color: var(--accent); font-weight: bold; text-transform: uppercase; font-size: 11px; margin-top: 20px; display: block; }
+        .contact-box { margin-top: 30px; padding: 15px; background: #1c2128; border-radius: 10px; border: 1px dashed #444; text-align: center; }
+
+        .controls { position: fixed; bottom: 20px; right: 20px; display: flex; gap: 10px; }
+        .btn { padding: 10px 20px; border-radius: 25px; border: none; font-weight: bold; cursor: pointer; }
+        .btn-main { background: var(--accent); color: white; }
+    </style>
+</head>
+<body onkeydown="if(event.key.toLowerCase()==='p') panic()">
+
+<header>
+    <div class="search-row"><input type="text" id="search" placeholder="Search Resources..." oninput="render()"></div>
+    <div class="cat-bar" id="cats"></div>
+</header>
+
+<div class="grid" id="game-grid"></div>
+<div class="panic-trigger" onclick="panic()"></div>
+
+<div id="player">
+    <div class="iframe-wrap"><iframe id="frame" src="about:blank"></iframe></div>
+    <div class="info-panel">
+        <h2 id="det-title"></h2>
+        <span class="label">Project Overview</span><p id="det-desc"></p>
+        <span class="label">Usage Instructions</span><p id="det-how"></p>
+        <div class="contact-box">
+            <p>Need a new resource? <a href="mailto:admin@example.com" style="color:var(--accent)">Contact Administrator</a></p>
+        </div>
+        <div style="height:80px;"></div>
+    </div>
+    <div class="controls">
+        <button class="btn btn-main" onclick="closeGame()">EXIT STUDY</button>
+    </div>
+</div>
+
+<script>
+    // DIRECT GAME LINKS
+    const games = [
+        { t: "Slope", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/slope.xml", c: "Action", i: "https://raw.githubusercontent.com/skid-inc/Slope/master/slope.png", d: "High-speed 3D downhill survival.", h: "Arrows/AD to steer." },
+        { t: "Moto X3M", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/moto-x3m.xml", c: "Sports", i: "https://moto-x3m.io/images/moto-x3m.jpg", d: "Trial bike racing with obstacles.", h: "Arrows to move and tilt." },
+        { t: "Retro Bowl", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/retro-bowl.xml", c: "Sports", i: "https://retrobowl.me/retro-bowl-logo.png", d: "8-bit American football simulation.", h: "Mouse/Touch to aim and throw." },
+        { t: "Eggy Car", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/eggy-car.xml", c: "Casual", i: "https://eggycar.org/eggy-car.png", d: "Physics driving challenge.", h: "Arrows/AD to drive carefully." },
+        { t: "Geometry Dash", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/geometry-dash.xml", c: "Hard", i: "https://upload.wikimedia.org/wikipedia/en/3/35/Geometry_Dash_Logo.PNG", d: "Rhythm-based jumping.", h: "Space/Click to jump." },
+        { t: "Cookie Clicker", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/cookie-clicker.xml", c: "Casual", i: "https://orteil.dashnet.org/cookieclicker/img/intro_bezel.png", d: "The legendary idle game.", h: "Click the cookie." },
+        { t: "Tunnel Rush", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/tunnel-rush.xml", c: "Action", i: "https://tunnel-rush.io/images/tunnel-rush-logo.png", d: "3D neon dodging.", h: "Left/Right arrows." },
+        { t: "2048", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/2048.xml", c: "Puzzle", i: "https://2048game.com/meta/apple-touch-icon.png", d: "Strategic tile merging.", h: "Arrow keys." },
+        { t: "Pac-Man", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/pacman.xml", c: "Retro", i: "https://pacman.com/en/images/pacman.png", d: "Classic maze arcade.", h: "Arrow keys." },
+        { t: "Soccer Random", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/soccer-random.xml", c: "Casual", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co414m.png", d: "One-button soccer chaos.", h: "Up arrow or Tap." },
+        { t: "Stickman Hook", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/stickman-hook.xml", c: "Action", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co1p83.png", d: "Grappling hook swinging.", h: "Hold to hook, release to swing." },
+        { t: "Boxing Random", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/boxing-random.xml", c: "Action", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co47t1.png", d: "Physics boxing fun.", h: "Up arrow or Tap." },
+        { t: "Snow Rider 3D", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/snow-rider-3d.xml", c: "Sports", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co2k0p.png", d: "Downhill 3D sledding.", h: "Arrows/AD." },
+        { t: "Drift Boss", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/drift-boss.xml", c: "Casual", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co2o4t.png", d: "Precise timing drift.", h: "Hold to turn, release to straight." },
+        { t: "Tomb of Mask", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/tomb-of-the-mask.xml", c: "Hard", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co1r3l.png", d: "Retro dash-maze.", h: "Arrows or Swipe." },
+        { t: "Basket Stars", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/basketball-stars.xml", c: "Sports", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co2hly.png", d: "Head-to-head b-ball.", h: "Arrows + X." },
+        { t: "Run 3", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/run-3.xml", c: "Action", i: "https://run3.io/images/run-3-logo.png", d: "Avoid space gaps.", h: "Arrows." },
+        { t: "Chrome Dino", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/chrome-dino.xml", c: "Retro", i: "https://api.dicebear.com/7.x/identicon/svg?seed=Dino", d: "The no-internet classic.", h: "Space/Up to jump." },
+        { t: "FNAF 2", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/fnaf-2.xml", c: "Hard", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co1v9m.png", d: "Survival horror.", h: "Check cameras/lights." },
+        { t: "DuckCraft", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/duck-craft.xml", c: "Puzzle", i: "https://api.dicebear.com/7.x/identicon/svg?seed=Duck", d: "Block-based duck building.", h: "Mouse to build." },
+        { t: "Doodle Jump", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/doodle-jump.xml", c: "Casual", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co1p8k.png", d: "Endless upward jumper.", h: "Arrows." },
+        { t: "World Cup", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/a-small-world-cup.xml", c: "Sports", i: "https://images.igdb.com/igdb/image/upload/t_cover_big/co4nwa.png", d: "Ragdoll soccer tourney.", h: "Mouse/Touch to fling player." },
+        { t: "99 Nights", u: "https://images-opensocial.googleusercontent.com/gadgets/ifr?url=https://cdn.jsdelivr.net/gh/rabbids76/66@main/99-nights.xml", c: "Hard", i: "https://api.dicebear.com/7.x/identicon/svg?seed=99", d: "Survive the dark waves.", h: "Arrows to move." }
+    ];
+
+    let currentFilter = 'All';
+
+    function panic() { window.location.replace('https://classroom.google.com'); }
+
+    function render() {
+        const grid = document.getElementById('game-grid');
+        const term = document.getElementById('search').value.toLowerCase();
+        const categories = ['All', ...new Set(games.map(g => g.c))];
+        
+        document.getElementById('cats').innerHTML = categories.map(c => 
+            `<button class="cat-btn ${c === currentFilter ? 'active' : ''}" onclick="currentFilter='${c}';render()">${c}</button>`
+        ).join('');
+
+        const filtered = games.filter(g => (currentFilter === 'All' || g.c === currentFilter) && g.t.toLowerCase().includes(term));
+
+        grid.innerHTML = filtered.map(g => `
+            <div class="card" onclick="play('${g.u}', '${g.t}', '${g.d}', '${g.h}')">
+                <div class="thumb-container"><img src="${g.i}" class="thumb-img" onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed=${g.t}'"></div>
+                <div class="card-info"><h3>${g.t}</h3><span class="tag">${g.c}</span></div>
+            </div>
+        `).join('');
+    }
+
+    function play(url, title, desc, how) {
+        document.getElementById('frame').src = url;
+        document.getElementById('det-title').innerText = title;
+        document.getElementById('det-desc').innerText = desc;
+        document.getElementById('det-how').innerText = how;
+        document.getElementById('player').style.display = 'block';
+    }
+
+    function closeGame() { document.getElementById('player').style.display = 'none'; document.getElementById('frame').src = 'about:blank'; }
+    render();
+</script>
+</body>
+</html>
